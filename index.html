@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Sound Speller – Google Sheet • Auto Pictures • Results • Export</title>
+<style>
+  :root{
+    --bg:#f3f4f6; --card:#fff; --ink:#111827; --muted:#6b7280; --stroke:#e5e7eb; --brand:#3b82f6; --danger:#ef4444;
+  }
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji";
+       display:flex;justify-content:center;align-items:center;background:var(--bg);margin:0;min-height:100vh;color:var(--ink)}
+  .app{background:var(--card);padding:24px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.08);width:min(1040px,95vw);position:relative}
+  #studentNameTag{position:absolute;top:14px;right:18px;font-weight:700;background:#f3f4f6;padding:6px 12px;border-radius:999px;display:none}
+  h1{margin:0 0 8px}.subtitle{color:var(--muted);margin-bottom:18px}
+  .panel{border:1px solid var(--stroke);border-radius:12px;padding:16px;margin:14px 0;background:#fff}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .pill{display:inline-block;background:#ecfeff;color:#0e7490;padding:8px 12px;border-radius:999px;margin:6px;font-weight:700}
+  .small{font-size:13px;color:var(--muted)}
+  .warn{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;padding:10px 12px;border-radius:10px;margin-top:8px;display:none}
+  button{border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer;background:var(--brand);color:#fff}
+  button.ghost{background:#eef2ff;color:#1e3a8a}
+  button.danger{background:var(--danger)}
+  button.lg{padding:14px 22px;font-size:18px}
+  input[type="text"],input[type="password"]{font-size:22px;padding:10px 12px;border:2px solid var(--stroke);border-radius:10px;width:min(680px,100%)}
+
+  .wordArea{text-align:center;padding:20px}
+  .sentence{margin:8px auto 6px;max-width:740px;font-size:clamp(18px,3.5vw,22px);color:#374151}
+  .underscores{letter-spacing:.3em;font-size:clamp(28px,6vw,42px);font-weight:800;margin:10px 0 4px}
+  .pictures{display:flex;gap:16px;justify-content:center;margin-top:12px;min-height:90px}
+  .pictures img{max-height:84px;max-width:84px;border-radius:12px;border:1px solid var(--stroke);background:#fff;object-fit:contain;padding:6px}
+  .pictures span{font-size:clamp(56px,9vw,84px);line-height:1}
+
+  .gridWrap{overflow:auto;border:1px solid var(--stroke);border-radius:12px}
+  table.grid{width:100%;border-collapse:separate;border-spacing:0}
+  .grid th,.grid td{padding:10px;border-bottom:1px solid var(--stroke);vertical-align:top}
+  .grid th{background:#f8fafc;text-align:left;font-weight:700}
+  .grid td input{width:100%;padding:8px 10px;border:1px solid var(--stroke);border-radius:8px;font-size:16px}
+  .colA{width:30%}.colB{width:70%}
+  .modeBox{background:#f9fafb;border:1px solid var(--stroke);padding:10px;border-radius:12px}
+  .modeBox label{display:flex;align-items:center;gap:8px}
+  .gsRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .preview{border:1px dashed #cbd5e1;padding:10px;border-radius:8px;margin-top:10px;background:#f8fafc;font-size:14px;color:#374151;max-height:180px;overflow:auto}
+
+  .picsBox{background:#f9fafb;border:1px solid var(--stroke);padding:10px;border-radius:12px;margin-top:10px}
+  .progress{height:8px;background:#e5e7eb;border-radius:8px;overflow:hidden}
+  .progress>div{height:100%;background:var(--brand);width:0}
+
+  .heroTitle{font-size:clamp(36px,7vw,56px);font-weight:900;line-height:1.05;margin:0;
+    background:linear-gradient(90deg,#2563eb,#9333ea);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .credit{color:#6b7280;margin-top:6px}
+  .landingWrap{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .heroArt{flex:1 1 300px;min-width:280px}
+  .heroControls{flex:1 1 280px;min-width:260px}
+  .heroBtns{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .badge{background:#e0e7ff;color:#1e3a8a;border-radius:999px;padding:6px 10px;font-weight:700;display:inline-block;margin-top:8px}
+
+  .resultsBox{margin-top:12px;border:1px solid var(--stroke);border-radius:12px;padding:12px;background:#f8fafc}
+  .resultsHeader{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+  table.results{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--stroke);border-radius:10px;overflow:hidden}
+  .results th,.results td{padding:10px;border-bottom:1px solid var(--stroke);text-align:left;vertical-align:top}
+  .results th{background:#f1f5f9;font-weight:800}
+  .resRow:hover{background:#f9fafb}
+  .detail{background:#fbfdff}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}
+  #helpFab{position:fixed;right:18px;bottom:18px;background:#10b981;color:#053;box-shadow:0 8px 22px rgba(0,0,0,.18);
+           border:0;border-radius:999px;padding:12px 16px;font-weight:800;z-index:9999}
+  #helpModal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.4);z-index:10000}
+  .helpCard{background:#fff;border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.25);max-width:680px;width:92%;padding:18px}
+  .helpCard h2{margin:0 0 8px}
+  .helpTip{background:#ecfeff;border:1px solid #67e8f9;color:#155e75;border-radius:10px;padding:10px 12px;margin:8px 0;font-weight:700}
+  .helpList{margin:8px 0 0 18px;color:#374151}
+  .helpRow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .muted{color:#6b7280}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="studentNameTag"></div>
+
+  <!-- Landing -->
+  <div class="panel" id="landingPanel">
+    <div class="landingWrap">
+      <div class="heroArt" aria-hidden="true">
+        <svg viewBox="0 0 520 320" width="100%" height="100%" role="img" aria-label="Student taking a spelling test">
+          <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93c5fd"/><stop offset="1" stop-color="#c4b5fd"/></linearGradient></defs>
+          <rect x="0" y="0" width="520" height="320" rx="18" fill="url(#g1)"/>
+          <rect x="60" y="220" width="400" height="40" rx="8" fill="#8b5cf6" opacity=".25"/>
+          <rect x="80" y="160" width="360" height="60" rx="10" fill="#fef3c7" stroke="#f59e0b"/>
+          <rect x="130" y="145" width="220" height="70" rx="6" fill="#fff" stroke="#cbd5e1"/>
+          <line x1="140" y1="165" x2="340" y2="165" stroke="#e5e7eb"/>
+          <line x1="140" y1="182" x2="320" y2="182" stroke="#e5e7eb"/>
+          <line x1="140" y1="199" x2="300" y2="199" stroke="#e5e7eb"/>
+          <polygon points="360,150 410,165 335,200 330,180" fill="#f59e0b" stroke="#b45309"/>
+          <polygon points="410,165 420,170 338,205 335,200" fill="#78350f" opacity=".4"/>
+          <circle cx="220" cy="110" r="26" fill="#fde68a" stroke="#fbbf24"/>
+          <circle cx="210" cy="105" r="4" fill="#1f2937"/>
+          <circle cx="230" cy="105" r="4" fill="#1f2937"/>
+          <path d="M210,118 Q220,126 230,118" stroke="#1f2937" fill="none" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="heroControls">
+        <h1 class="heroTitle">Sound Speller</h1>
+        <div class="credit">Created by <b>Tom Sextro</b> with the assistance of <b>ChatGPT 5</b>.</div>
+        <span class="badge">Pick your role</span>
+        <div class="heroBtns">
+          <button id="studentEnter" class="lg">I’m a Student</button>
+          <button id="teacherEnter" class="lg ghost">I’m a Teacher</button>
+        </div>
+        <div class="small" style="margin-top:8px;">Student asks name and starts right away. Teacher opens the setup screen.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <h1 id="mainTitle" style="display:none;margin-top:10px;">Sound Speller</h1>
+  <div id="mainSub" class="subtitle" style="display:none;">Type the letters, press Enter or click Done, and I’ll help you spell!</div>
+
+  <!-- Teacher -->
+  <div class="panel" id="adminPanel" style="display:none;">
+    <div class="row" style="justify-content:space-between;align-items:center;">
+      <div class="row"><strong>Parent/Teacher:</strong></div>
+      <div class="row">
+        <button id="teacherBackBtn" class="ghost">Main Menu</button>
+        <span class="small">Saved locally on this device only.</span>
+      </div>
+    </div>
+
+    <div id="fileWarn" class="warn">Tip: if your network blocks Google/Wikimedia requests, host this file or use a small local server.</div>
+
+    <div class="modeBox" style="margin-top:8px;">
+      <label><input type="checkbox" id="useSheetChk"/> Use a Google Sheet (optional)</label>
+      <div class="small">
+        When ON, paste a Google Sheet that <b>(Anyone on the internet with the link can view)</b> like:
+        <code>.../spreadsheets/d/&lt;ID&gt;/edit?usp=sharing</code>. Row 1 headers: <b>Word</b>, <b>Sentence</b>. Data starts on row 2.
+      </div>
+    </div>
+
+    <div id="sheetSettings" style="display:none;margin-top:12px;">
+      <div class="gsRow">
+        <label class="small" for="sheetUrl">Google Sheet link</label>
+        <input id="sheetUrl" type="text" placeholder="https://docs.google.com/spreadsheets/d/…/edit?usp=sharing"/>
+        <button id="sheetTest" class="ghost">Test & Preview</button>
+        <button id="sheetSave">Save Source</button>
+        <button id="sheetRefresh" class="ghost">Refresh Now</button>
+      </div>
+      <div class="small">Set sharing to <b>(Anyone on the internet with the link can view)</b>.</div>
+      <div id="sheetPreview" class="preview" style="display:none;"></div>
+    </div>
+
+    <div class="picsBox">
+      <div class="row" style="justify-content:space-between;">
+        <label><input type="checkbox" id="autoPicsChk" checked/> Auto illustrations (download & cache; OpenMoji → Wikimedia fallback)</label>
+        <div class="row">
+          <button id="picsDownloadBtn" class="ghost">Download/Refresh Pictures</button>
+          <button id="picsClearBtn" class="ghost">Clear Pictures</button>
+        </div>
+      </div>
+      <div id="picsStatus" class="small" style="margin-top:6px;"></div>
+      <div class="progress" style="margin-top:6px;"><div id="picsBar"></div></div>
+    </div>
+
+    <div id="adminFields" style="margin-top:12px;">
+      <div class="small" style="margin-bottom:8px;">
+        Manual list — Column A = <b>Word</b>. Column B = <b>Sentence</b>. If you omit a blank, I’ll add one automatically.
+        <br/>Tip: Capitalize names (e.g., <b>Amelia</b>) and I’ll hide the picture for that item.
+      </div>
+      <div class="gridWrap">
+        <table class="grid" aria-label="Words and Sentences">
+          <thead><tr><th class="colA">A — Word</th><th class="colB">B — Sentence</th></tr></thead>
+          <tbody id="gridBody"></tbody>
+        </table>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button id="addRowBtn" class="ghost">+ Add Row</button>
+        <button id="saveWords">Save</button>
+        <button id="clearRowsBtn" class="ghost">Clear</button>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="resultsBox" id="resultsBox">
+      <div class="resultsHeader">
+        <div><strong>Results (newest first)</strong> <span class="small">— password protected portal</span></div>
+        <div class="row">
+          <button id="refreshResults" class="ghost">Refresh</button>
+          <button id="exportSummaryBtn" class="ghost">Export Summary CSV</button>
+          <button id="exportDetailBtn" class="ghost">Export Detail CSV</button>
+          <button id="clearResults" class="danger">Clear Results</button>
+        </div>
+      </div>
+      <div id="noResults" class="small" style="display:none;">No results yet. When students finish, their sessions appear here.</div>
+      <div style="overflow:auto;">
+        <table class="results" aria-label="Student Results">
+          <thead>
+            <tr>
+              <th>Date/Time</th>
+              <th>Student</th>
+              <th>Mode</th>
+              <th>First-try</th>
+              <th>Score</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Activity -->
+  <div class="panel" id="activityPanel" style="display:none;">
+    <div class="row" style="justify-content:space-between;">
+      <div>Word <span id="wordIndex">1</span> of <span id="wordTotal">3</span></div>
+      <button id="quitBtn" class="ghost">Quit</button>
+    </div>
+
+    <div class="wordArea">
+      <div class="sentence" id="sentenceLine"></div>
+      <div class="underscores" id="underscores">_ _ _ _ _</div>
+      <div class="pictures" id="pictures"></div>
+      <input type="text" id="letterInput" maxlength="20" autocomplete="off" aria-label="Type the letters"/>
+      <div class="row" style="justify-content:center;gap:12px;">
+        <button id="doneBtn">Done</button>
+        <button id="sayPromptBtn" class="ghost">🔊 Say it again</button>
+      </div>
+      <div class="hint" id="hint"></div>
+    </div>
+  </div>
+
+  <!-- Report -->
+  <div class="panel" id="reportPanel" style="display:none;">
+    <div id="reportLine" class="pill"></div>
+    <div id="reportPct" class="pill"></div>
+    <div class="row" style="margin-top:8px;">
+      <button id="playAgain">Play Again</button>
+      <button id="quitBtn2" class="ghost">Quit to Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Floating Help -->
+<button id="helpFab" title="Help & sound tips">❓ Help</button>
+<div id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="helpCard">
+    <h2 id="helpTitle">Need sound?</h2>
+    <div class="helpTip">Most issues are fixed by <b>restarting your browser</b>. In Chrome you can type
+      <code>chrome://restart</code> in the address bar, or fully quit and reopen Chrome.</div>
+    <ol class="helpList">
+      <li>Reload this page.</li>
+      <li>Right-click the tab → <b>Unmute site</b>.</li>
+      <li>Click the lock icon in the address bar → <b>Sound: Allow</b>.</li>
+      <li>macOS: choose the correct <b>Output device</b>.</li>
+      <li>If all else fails, fully quit Chrome and reopen it.</li>
+    </ol>
+    <div class="helpRow">
+      <button id="helpTestBtn">Test sound</button>
+      <button id="helpCloseBtn" class="ghost">Close</button>
+      <span class="muted">Tip: you must click once before browsers allow sound.</span>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== Config ===== */
+const ADVANCE_DELAY = 5000;
+const MAX_WORDS = 30;
+
+/* ===== Storage keys ===== */
+const LS_NAME='soundspeller_name';
+const LS_LIST='soundspeller_wordsents';
+const LS_MODE='soundspeller_mode';
+const LS_SHEET_SRC='soundspeller_sheet_src';
+const LS_SHEET_CACHE='soundspeller_sheet_cache';
+const LS_PICS='soundspeller_pics';
+const LS_OM_META='soundspeller_om_meta_v14';
+const LS_RESULTS='soundspeller_results_v1';
+const LS_TPASS='soundspeller_teacher_pass_v1';
+
+/* ===== State ===== */
+let list=[], currentIndex=0, correctCount=0, firstTryCorrect=0, attemptsForWord=0;
+let missedWords=[]; let wordAttempts=[]; let sessionWords=[]; let activeSession=null;
+
+/* ===== Elements ===== */
+const landingPanel=document.getElementById('landingPanel');
+const adminPanel=document.getElementById('adminPanel');
+const mainTitle=document.getElementById('mainTitle');
+const mainSub=document.getElementById('mainSub');
+const useSheetChk=document.getElementById('useSheetChk');
+const sheetSettings=document.getElementById('sheetSettings');
+const sheetUrlInput=document.getElementById('sheetUrl');
+const sheetPreview=document.getElementById('sheetPreview');
+const gridBody=document.getElementById('gridBody');
+const underscoresEl=document.getElementById('underscores');
+const picturesEl=document.getElementById('pictures');
+const hintEl=document.getElementById('hint');
+const letterInput=document.getElementById('letterInput');
+const wordIndexEl=document.getElementById('wordIndex');
+const wordTotalEl=document.getElementById('wordTotal');
+const reportLine=document.getElementById('reportLine');
+const reportPct=document.getElementById('reportPct');
+const sentenceLine=document.getElementById('sentenceLine');
+const nameTag=document.getElementById('studentNameTag');
+const autoPicsChk=document.getElementById('autoPicsChk');
+const picsStatus=document.getElementById('picsStatus');
+const picsBar=document.getElementById('picsBar');
+const resultsBody=document.getElementById('resultsBody');
+const noResultsEl=document.getElementById('noResults');
+
+/* ===== Help UI ===== */
+document.getElementById('helpFab').onclick=()=>{ helpModal.style.display='flex'; };
+document.getElementById('helpCloseBtn').onclick=()=>{ helpModal.style.display='none'; };
+helpModal.addEventListener('click',e=>{ if(e.target===helpModal) helpModal.style.display='none'; });
+document.getElementById('helpTestBtn').onclick=()=>{ speakNow('If you can hear this, sound is working!'); };
+
+/* ===== Storage helpers ===== */
+function saveList(arr){ localStorage.setItem(LS_LIST, JSON.stringify(arr)); }
+function loadList(){
+  const j=localStorage.getItem(LS_LIST); if(j){ try{return JSON.parse(j);}catch{} }
+  const seed=[{w:'happy',wr:'Happy',s:'The boy was very ____.'},{w:'sad',wr:'Sad',s:'She felt ____ today.'},{w:'jump',wr:'Jump',s:'I can ____ very high.'}];
+  saveList(seed); return seed;
+}
+function setMode(m){ localStorage.setItem(LS_MODE,m); }
+function getMode(){ return localStorage.getItem(LS_MODE)||'manual'; }
+function setSheetSrc(o){ localStorage.setItem(LS_SHEET_SRC, JSON.stringify(o)); }
+function getSheetSrc(){ const j=localStorage.getItem(LS_SHEET_SRC); return j?JSON.parse(j):null; }
+function setSheetCache(a){ localStorage.setItem(LS_SHEET_CACHE, JSON.stringify(a)); }
+function getSheetCache(){ const j=localStorage.getItem(LS_SHEET_CACHE); return j?JSON.parse(j):null; }
+function getPics(){ const j=localStorage.getItem(LS_PICS); return j?JSON.parse(j):{}; }
+function setPics(o){ localStorage.setItem(LS_PICS, JSON.stringify(o)); }
+function getResults(){ const j=localStorage.getItem(LS_RESULTS); return j?JSON.parse(j):[]; }
+function setResults(a){ localStorage.setItem(LS_RESULTS, JSON.stringify(a)); }
+function setStudentName(n){ if(!n) return; localStorage.setItem(LS_NAME,n); nameTag.textContent=n; nameTag.style.display='inline-block'; }
+(function(){ const n=localStorage.getItem(LS_NAME); if(n) setStudentName(n); })();
+
+/* ===== Utility ===== */
+function percent(n,d){ return d? Math.round(n/d*100)+'%':'0%'; }
+function dateStr(ts){ const d=new Date(ts); return d.toLocaleString(); }
+async function hashText(t){ try{ const enc=new TextEncoder().encode(t); const buf=await crypto.subtle.digest('SHA-256',enc); return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); }catch{ return 'b64:'+btoa(t); } }
+async function getStoredPass(){ return localStorage.getItem(LS_TPASS)||null; }
+async function setStoredPass(pw){ const h=await hashText(pw); localStorage.setItem(LS_TPASS,h); }
+async function checkPass(pw){ const s=await getStoredPass(); if(!s) return false; const h=await hashText(pw); return s===h; }
+function csvEscape(v){ if(v==null) v=''; v=String(v); if(/[",\n]/.test(v)) return `"${v.replace(/"/g,'""')}"`; return v; }
+function downloadText(filename, text){ const blob=new Blob([text],{type:'text/csv;charset=utf-8'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
+
+/* ===== Emoji fallback ===== */
+const GRAPHIC_MAP={dog:'🐶',cat:'🐱',cow:'🐮',duck:'🦆',pig:'🐷',horse:'🐴',bird:'🐦',fish:'🐟',frog:'🐸',lion:'🦁',tiger:'🐯',bear:'🐻',monkey:'🐵',elephant:'🐘',chicken:'🐔',mouse:'🐭',apple:'🍎',banana:'🍌',cake:'🎂',cookie:'🍪',pizza:'🍕',book:'📚',pencil:'✏️',ball:'⚽️',car:'🚗',bus:'🚌',bike:'🚲',boat:'⛵️',plane:'✈️',star:'⭐️',sun:'☀️',moon:'🌙',rain:'🌧️',jump:'🤾',run:'🏃',swim:'🏊',read:'📖',write:'✍️',sing:'🎤',dance:'💃',happy:'😊',sad:'😢',angry:'😠',tired:'🥱',scared:'😨',goat:'🐐',sheep:'🐑',deer:'🦌',rabbit:'🐰',turtle:'🐢',whale:'🐳',dolphin:'🐬',shark:'🦈'};
+function isProbablyName(item){ const raw=(item.wr||'').trim(); const looks=/^[A-Z][a-z'-]{1,}$/.test(raw); const inDict=GRAPHIC_MAP.hasOwnProperty((item.w||'').toLowerCase()); return looks && !inDict; }
+
+/* ===== Sentence helpers ===== */
+function maskWordInSentence(sentence, wr, w){ if(!sentence) return ''; const word=wr||w||''; if(!word) return sentence; const re=new RegExp(`\\b${word.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\$&')}\\b`,'gi'); return sentence.replace(re,'_____'); }
+function ensureBlank(sentence, wordLen){ const clean=(sentence||'').trim(); const has=/_+/.test(clean); const blank='_'.repeat(Math.min(Math.max(wordLen||3,3),18)); return has?clean.replace(/_+/g,blank):(clean?clean+' ':'')+blank; }
+function sentenceForItem(item){ return ensureBlank(maskWordInSentence(item.s,item.wr,item.w),(item.w||'').length); }
+function sentenceForSpeech(item){ return sentenceForItem(item).replace(/_+/g,item.wr||item.w||''); }
+
+/* ===== Edge-aware reveal ===== */
+function calcEdgeMatches(word, attempt){
+  const n=word.length,m=attempt.length;
+  let left=0; while(left<n && left<m && word[left].toLowerCase()===attempt[left].toLowerCase()) left++;
+  let right=0; while(right<(n-left) && right<m && word[n-1-right].toLowerCase()===attempt[m-1-right].toLowerCase()) right++;
+  return {left,right};
+}
+function maskEdgesAndMatches(word, attempt){
+  const n=word.length;
+  const {left, right:rawRight}=calcEdgeMatches(word,attempt);
+  let right=rawRight;
+  if(attempt.toLowerCase()!==word.toLowerCase() && left+right>=n){ right=Math.max(0,n-left-1); }
+  const res=[];
+  for(let i=0;i<n;i++){
+    const t=word[i].toUpperCase();
+    if(i<left || i>=n-right) res.push(t);
+    else if((attempt[i]||'').toLowerCase()===word[i].toLowerCase()) res.push(t);
+    else res.push('_');
+  }
+  return {mask:res.join(' '),left,right};
+}
+
+/* ===== Voice ===== */
+let chosenVoice=null;
+const preferredVoices=['Google US English','Google UK English Female','Google English (US)','Samantha','Victoria','Ava','Allison','Microsoft Aria Online (Natural) - English (United States)','Microsoft Jenny Online (Natural) - English (United States)'];
+function voicesReady(ms=2000){ return new Promise(r=>{ const t=Date.now(); (function wait(){ const v=speechSynthesis.getVoices(); if(v&&v.length) return r(v); if(Date.now()-t>ms) return r(v||[]); setTimeout(wait,50); })(); }); }
+function pickVoice(){ const v=speechSynthesis.getVoices()||[]; chosenVoice=v.find(x=>preferredVoices.some(n=>x.name.includes(n)))||v.find(x=>/female/i.test(x.name))||v.find(x=>/english/i.test(x.lang))||v[0]||null; }
+speechSynthesis.onvoiceschanged=()=>pickVoice();
+async function speakSequence(lines,rate=.95){ await voicesReady(); if(!chosenVoice) pickVoice(); try{speechSynthesis.cancel();}catch{} let i=0;(function next(){ if(i>=lines.length)return; const u=new SpeechSynthesisUtterance(lines[i++]); if(chosenVoice) u.voice=chosenVoice; u.rate=rate; u.pitch=1.02; u.onend=next; speechSynthesis.speak(u); })(); }
+function speakNow(t){ speakSequence([t]); }
+function sayPromptForItem(item){ speakSequence([`Please spell the word ${item.wr||item.w}.`, sentenceForSpeech(item)]); }
+function sayClueOnly(item){ speakSequence([sentenceForSpeech(item)]); }
+
+/* ===== Manual editor ===== */
+function buildGrid(rows=4){ gridBody.innerHTML=''; (list.length?list:[]).slice(0,20).forEach(({w,wr,s})=>addGridRow(wr||w,s)); for(let i=Math.max(rows-(list.length||0),0); i>0; i--) addGridRow('',''); }
+function addGridRow(word='',sent=''){ const tr=document.createElement('tr'); const tdA=document.createElement('td'); tdA.className='colA'; const tdB=document.createElement('td'); tdB.className='colB'; const a=document.createElement('input'); a.placeholder='word (A)'; a.value=word; const b=document.createElement('input'); b.placeholder='sentence (B)'; b.value=sent; tdA.appendChild(a); tdB.appendChild(b); tr.appendChild(tdA); tr.appendChild(tdB); gridBody.appendChild(tr); }
+function getGridData(){ const rows=Array.from(gridBody.querySelectorAll('tr')); const out=[]; rows.forEach(r=>{ const raw=(r.children[0].querySelector('input').value||'').trim(); const a=raw.toLowerCase(); const b=(r.children[1].querySelector('input').value||'').trim(); if(a.replace(/[^a-z]/g,'').length) out.push({w:a.replace(/[^a-z]/g,''),wr:raw,s:b}); }); return out.slice(0,MAX_WORDS); }
+
+/* ===== Google Sheet loader (CSV/JSONP) ===== */
+function extractIdGid(url){ try{ const u=new URL(url); const id=(u.pathname.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/)||[])[1]||u.searchParams.get('id')||''; const gid=u.searchParams.get('gid')||''; return {id,gid}; }catch{ return {id:'',gid:''}; } }
+function csvCandidates({id,gid}){ if(!id) return []; const base=`https://docs.google.com/spreadsheets/d/${id}`; return [`${base}/gviz/tq?tqx=out:csv${gid?`&gid=${gid}`:''}`,`${base}/export?format=csv${gid?`&gid=${gid}`:''}`,`${base}/pub?output=csv${gid?`&gid=${gid}`:''}`]; }
+function parseCSV(text){ const rows=[]; let i=0,cur='',row=[],inQ=false; while(i<text.length){ const c=text[i]; if(inQ){ if(c==='"'&&text[i+1]==='"'){cur+='"';i++;} else if(c==='"'){inQ=false;} else cur+=c; } else { if(c===','){row.push(cur);cur='';} else if(c==='"'){inQ=true;} else if(c==='\r'){ } else if(c==='\n'){row.push(cur);rows.push(row);row=[];cur='';} else cur+=c; } i++; } row.push(cur); rows.push(row); return rows; }
+function rowsToList(rows){ if(!rows||!rows.length) return []; const headers=rows[0].map(h=>(h||'').toString().trim().toLowerCase()); let wi=headers.indexOf('word'); let si=headers.indexOf('sentence'); if(wi===-1||si===-1){ wi=0; si=1; } const out=[]; for(let r=1;r<rows.length;r++){ const W=(rows[r][wi]||'').toString().trim(); const S=(rows[r][si]||'').toString().trim(); if(!W) continue; out.push({w:W.toLowerCase().replace(/[^a-z]/g,''),wr:W,s:S}); } return out.slice(0,MAX_WORDS); }
+function fetchViaJSONP(id,gid){ return new Promise((resolve,reject)=>{ if(!id) return reject(new Error('Invalid sheet link')); const src=`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?${gid?`gid=${gid}&`:''}tqx=out:json&headers=1`; const g=window.google=window.google||{}; g.visualization=g.visualization||{}; g.visualization.Query=g.visualization.Query||{}; const old=g.visualization.Query.setResponse; let cleaned=false; g.visualization.Query.setResponse=function(resp){ try{ const cols=(resp.table?.cols||[]).map(c=>(c.label||c.id||'').toString().trim().toLowerCase()); const wi=cols.indexOf('word'); const si=cols.indexOf('sentence'); const rows=(resp.table?.rows||[]).map(r=>(r.c||[]).map(cell=>(cell && (cell.v!=null?cell.v:cell.f))||'')); let arr=[]; rows.forEach(r=>{ const W=(wi>=0?r[wi]:r[0])||''; const S=(si>=0?r[si]:r[1])||''; const w=String(W).trim(); if(w) arr.push({w:w.toLowerCase().replace(/[^a-z]/g,''),wr:String(W).trim(),s:String(S||'').trim()}); }); if(!arr.length) throw new Error('No rows found.'); resolve(arr.slice(0,MAX_WORDS)); }catch(e){ reject(e); } finally{ if(!cleaned){ cleaned=true; if(old) g.visualization.Query.setResponse=old; script.remove(); } } }; const script=document.createElement('script'); script.src=src; script.onerror=()=>{ if(old) g.visualization.Query.setResponse=old; script.remove(); reject(new Error('JSONP fetch failed')); }; document.body.appendChild(script); setTimeout(()=>{ try{if(old) g.visualization.Query.setResponse=old;}catch{}; try{script.remove();}catch{}; reject(new Error('Timed out fetching the sheet')); },10000); }); }
+async function fetchSheetList(anyShareUrl){ const {id,gid}=extractIdGid(anyShareUrl); if(!id) throw new Error('Not a valid Google Sheet link.'); for(const url of csvCandidates({id,gid})){ try{ const res=await fetch(url,{mode:'cors',credentials:'omit'}); if(!res.ok) throw 0; const text=await res.text(); const arr=rowsToList(parseCSV(text)); if(arr.length) return {arr,csvUrl:url}; }catch{} } const arr=await fetchViaJSONP(id,gid); return {arr,csvUrl:`JSONP gviz for ${id}${gid?` (gid ${gid})`:''}`}; }
+
+/* ===== OpenMoji + Wikimedia pictures ===== */
+async function getOpenMojiMeta(){
+  const cached=localStorage.getItem(LS_OM_META);
+  if(cached){ try{return JSON.parse(cached);}catch{} }
+  const res=await fetch('https://cdn.jsdelivr.net/npm/openmoji@14.0.0/data/openmoji.json',{mode:'cors'});
+  const meta=await res.json(); localStorage.setItem(LS_OM_META,JSON.stringify(meta)); return meta;
+}
+function normalizeWord(w){
+  let s=(w||'').toLowerCase().trim();
+  if(s.endsWith('ies')) s=s.slice(0,-3)+'y';
+  else if(s.endsWith('ing')&&s.length>4) s=s.slice(0,-3);
+  else if(s.endsWith('ed')&&s.length>3) s=s.slice(0,-2);
+  else if(s.endsWith('es')&&s.length>3) s=s.slice(0,-2);
+  else if(s.endsWith('s')&&!s.endsWith('ss')) s=s.slice(0,-1);
+  return s;
+}
+const OM_SYNONYMS={hamburger:['burger','cheeseburger'],sandwich:['sandwich'],running:['run','runner'],jump:['jumping','leap'],book:['books','reading','read'],pencil:['write','writing','pencils'],smile:['happy','glad'],crying:['sad','cry'],dog:['puppy'],cat:['kitty','kitten'],ball:['soccer','football','basketball','baseball'],sun:['sunny'],moon:['night']};
+function tagsToArray(tags){ if(Array.isArray(tags)) return tags; if(typeof tags==='string') return tags.split(/[;,]/).map(s=>s.trim()).filter(Boolean); return []; }
+async function findOpenMojiForWord(word){
+  try{
+    const meta=await getOpenMojiMeta(); const base=normalizeWord(word); const cand=new Set([base,...(OM_SYNONYMS[base]||[])]);
+    let hit=meta.find(m=>cand.has(String(m.annotation||'').toLowerCase()));
+    if(!hit) hit=meta.find(m=>tagsToArray(m.tags).some(t=>cand.has(String(t).toLowerCase())));
+    return hit?`https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/${hit.hexcode}.svg`:null;
+  }catch{return null;}
+}
+async function svgUrlToDataUrl(u){ try{ const r=await fetch(u,{mode:'cors'}); if(!r.ok) throw 0; const svg=await r.text(); return 'data:image/svg+xml;utf8,'+encodeURIComponent(svg);}catch{return null;} }
+async function fetchCandidateThumbUrl(word){
+  const q=`"${word}" (clipart OR cartoon OR icon OR illustration) -photo -photograph`;
+  const url=`https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&generator=search&gsrnamespace=6&gsrlimit=10&gsrsort=relevance&gsrsearch=${encodeURIComponent(q)}&iiprop=url&iiurlwidth=256`;
+  try{ const r=await fetch(url,{mode:'cors'}); if(!r.ok) throw 0; const j=await r.json(); const pages=j.query?.pages||{};
+       const items=Object.values(pages).sort((a,b)=>(a.index||0)-(b.index||0));
+       for(const p of items){ const info=p.imageinfo?.[0]; if(!info) continue; const t=info.thumburl||info.url; if(!t) continue; if(/\.(svg|png|webp)(\?|$)/i.test(t)) return t; } }catch{}
+  try{ const u=`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsort=relevance&gsrlimit=1&gsrsearch=${encodeURIComponent(word)}&prop=pageimages&piprop=thumbnail&pithumbsize=256`;
+       const r=await fetch(u,{mode:'cors'}); if(!r.ok) throw 0; const j=await r.json(); const p=j.query?.pages?Object.values(j.query.pages)[0]:null; return p?.thumbnail?.source||null; }catch{ return null; }
+}
+async function fileUrlToDataUrl(imgUrl){ try{ const r=await fetch(imgUrl,{mode:'cors'}); if(!r.ok) throw 0; const b=await r.blob(); return await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=rej; fr.readAsDataURL(b); }); }catch{return null;} }
+function picGet(word){ return getPics()[word.toLowerCase()]||null; }
+function picSet(word,dataUrl){ const p=getPics(); p[word.toLowerCase()]=dataUrl; setPics(p); }
+async function fetchBestIllustration(word){
+  const om=await findOpenMojiForWord(word); if(om){ const d=await svgUrlToDataUrl(om); if(d) return d; }
+  const wm=await fetchCandidateThumbUrl(word); if(wm){ const d=await fileUrlToDataUrl(wm); if(d) return d; }
+  return null;
+}
+async function downloadPicturesForList(words){
+  if(!autoPicsChk.checked) return;
+  const targets=words.map(wr=>String(wr||'').trim()).filter(Boolean)
+    .filter(wr=>!(/^[A-Z][a-z'-]{1,}$/.test(wr) && !GRAPHIC_MAP.hasOwnProperty(wr.toLowerCase())));
+  if(!targets.length){ picsStatus.textContent='No pictures needed.'; picsBar.style.width='0%'; return; }
+  picsStatus.textContent='Looking for illustrations…'; let done=0; picsBar.style.width='0%';
+  for(const wr of targets){
+    done++; picsStatus.textContent=`${done}/${targets.length} – ${wr}`; picsBar.style.width=`${Math.round(done/targets.length*100)}%`;
+    if(!picGet(wr)){ try{ const d=await fetchBestIllustration(wr.toLowerCase()); if(d) picSet(wr,d); }catch{} }
+    await new Promise(r=>setTimeout(r,120));
+  }
+  picsStatus.textContent='Pictures are up to date.';
+}
+
+/* ===== Mode & flow ===== */
+function applyModeUI(){ const useSheet=useSheetChk.checked; sheetSettings.style.display=useSheet?'block':'none'; document.getElementById('adminFields').style.display=useSheet?'none':'block'; setMode(useSheet?'sheet':'manual'); }
+useSheetChk.addEventListener('change',applyModeUI);
+
+function showTeacher(){
+  landingPanel.style.display='none';
+  mainTitle.style.display='block'; mainSub.style.display='block';
+  adminPanel.style.display='block';
+  document.getElementById('activityPanel').style.display='none';
+  document.getElementById('reportPanel').style.display='none';
+  useSheetChk.checked=getMode()==='sheet';
+  const src=getSheetSrc(); sheetUrlInput.value=src?.url||''; sheetPreview.style.display='none';
+  applyModeUI();
+  list=loadList(); buildGrid();
+  renderResults();
+}
+
+function startSession(){
+  document.getElementById('reportPanel').style.display='none';
+  document.getElementById('activityPanel').style.display='block';
+  adminPanel.style.display='none';
+  landingPanel.style.display='none';
+  mainTitle.style.display='block'; mainSub.style.display='block';
+
+  if(getMode()==='sheet'){
+    const cached=getSheetCache(); if(cached && cached.length){ list=cached; beginRound(); return; }
+    const src=getSheetSrc(); if(src?.url){ fetchSheetList(src.url).then(({arr})=>{ list=arr; setSheetCache(arr); saveList(arr); beginRound(); }).catch(()=>{ list=loadList(); beginRound(); }); return; }
+  }
+  const manual=getGridData(); list=manual.length?manual:loadList(); saveList(list); beginRound();
+}
+function beginRound(){
+  if(!Array.isArray(list)||!list.length) list=loadList();
+  if(list.length>MAX_WORDS) list=list.slice(0,MAX_WORDS);
+  currentIndex=0; correctCount=0; firstTryCorrect=0; attemptsForWord=0;
+  wordAttempts=[]; sessionWords=[]; missedWords=[];
+  activeSession={ id:'sess-'+Date.now(), ts:Date.now(), name:localStorage.getItem(LS_NAME)||'', mode:getMode(), source:(getMode()==='sheet'?(getSheetSrc()?.url||'sheet'):'manual'), words:[] };
+  updateWordUI();
+}
+function endSession(){
+  document.getElementById('activityPanel').style.display='none';
+  document.getElementById('reportPanel').style.display='block';
+  reportLine.textContent=`You got ${firstTryCorrect} out of ${list.length} on the first try.`;
+  reportPct.textContent=`First-try score: ${percent(firstTryCorrect,list.length)}`;
+  speakNow(`All done. You got ${firstTryCorrect} out of ${list.length} on the first try.`);
+  activeSession.firstTryCorrect=firstTryCorrect; activeSession.total=list.length; activeSession.scorePct=Math.round((firstTryCorrect/list.length)*100); activeSession.words=sessionWords.slice();
+  const all=getResults(); all.unshift(activeSession); setResults(all);
+}
+function quitToMenu(){ try{speechSynthesis.cancel();}catch{} landingPanel.style.display='block'; adminPanel.style.display='none'; document.getElementById('activityPanel').style.display='none'; document.getElementById('reportPanel').style.display='none'; mainTitle.style.display='none'; mainSub.style.display='none'; }
+
+/* Current item & render */
+function currentItem(){ return list[currentIndex]||{w:'',wr:'',s:''}; }
+function renderGraphics(item){
+  picturesEl.innerHTML=''; if(isProbablyName(item)) return;
+  const pic=picGet(item.w); if(pic){ const img=document.createElement('img'); img.src=pic; img.alt=(item.wr||item.w); picturesEl.appendChild(img); }
+  else{ const span=document.createElement('span'); span.textContent=GRAPHIC_MAP[item.w]||'🧩'; picturesEl.appendChild(span); }
+}
+function updateWordUI(){
+  const item=currentItem();
+  wordIndexEl.textContent=currentIndex+1; wordTotalEl.textContent=list.length;
+  sentenceLine.textContent=sentenceForItem(item);
+  underscoresEl.textContent='_ '.repeat((item.w||'').length).trim();
+  renderGraphics(item);
+  hintEl.textContent=''; letterInput.value=''; letterInput.focus();
+  wordAttempts=[]; // reset for this word
+  sayPromptForItem(item);
+}
+function nextOrEnd(){ if(currentIndex<list.length){ setTimeout(updateWordUI,ADVANCE_DELAY); } else { endSession(); renderResults(); } }
+
+/* ===== Results rendering ===== */
+function renderResults(){
+  const rows=getResults(); resultsBody.innerHTML=''; noResultsEl.style.display=rows.length?'none':'block';
+  rows.forEach((sess,idx)=>{
+    const tr=document.createElement('tr'); tr.className='resRow';
+    tr.innerHTML=`<td class="mono">${dateStr(sess.ts)}</td>
+      <td>${sess.name||'(no name)'}</td>
+      <td>${sess.mode==='sheet'?'Sheet':'Manual'}</td>
+      <td>${sess.firstTryCorrect}/${sess.total}</td>
+      <td>${sess.scorePct}%</td>
+      <td><button class="ghost" data-open="${idx}">View</button></td>`;
+    resultsBody.appendChild(tr);
+    const det=document.createElement('tr'); det.className='detail';
+    const wordsHTML=(sess.words||[]).map(w=>{
+      const tries=(w.attempts||[]).map((t,i)=>`<code class="mono">${t||'(blank)'}</code>${i<w.attempts.length-1?' | ':''}`).join('');
+      const status=w.correct?`✅ on try ${w.finalTry}`:`❌`;
+      return `<div style="padding:6px 0;border-bottom:1px dashed #e5e7eb;"><strong>${(w.word||'').toUpperCase()}</strong> — ${status}<br>Attempts: ${tries||'<em>none</em>'}</div>`;
+    }).join('');
+    det.innerHTML=`<td colspan="6" style="display:none;padding:12px 16px;">${wordsHTML}</td>`;
+    resultsBody.appendChild(det);
+  });
+  resultsBody.querySelectorAll('button[data-open]').forEach(btn=>{
+    btn.onclick=()=>{
+      const idx=+btn.getAttribute('data-open');
+      const detailRow=resultsBody.querySelectorAll('tr.detail')[idx];
+      const cell=detailRow?.firstElementChild; if(!cell) return;
+      const show=(cell.style.display==='none'||cell.style.display===''); cell.style.display=show?'table-cell':'none';
+      btn.textContent=show?'Hide':'View';
+    };
+  });
+}
+
+/* ===== Check word & log attempts ===== */
+function finishWordAndQueueIfNeeded(item,isFirst,wasCorrect){ if(!isFirst || !wasCorrect) missedWords.push({w:item.w,wr:item.wr,s:item.s}); }
+function checkWord(){
+  const item=currentItem(); const target=item.w||''; const typed=(letterInput.value||'').toLowerCase();
+  wordAttempts.push(typed);
+  underscoresEl.textContent=[...target].map((ch,i)=>((typed[i]||'').toLowerCase()===ch?ch.toUpperCase():'_')).join(' ');
+  const isFirst=attemptsForWord===0; attemptsForWord++;
+
+  if(typed===target){
+    correctCount++; if(isFirst) firstTryCorrect++; else finishWordAndQueueIfNeeded(item,isFirst,true);
+    sessionWords.push({word:target,sentence:item.s||'',attempts:wordAttempts.slice(),correct:true,finalTry:attemptsForWord});
+    hintEl.textContent='Great job!'; speakNow('Great job! That is correct.');
+    underscoresEl.textContent=target.toUpperCase().split('').join(' ');
+    currentIndex++; attemptsForWord=0; nextOrEnd();
+  }else if(attemptsForWord>=3){
+    finishWordAndQueueIfNeeded(item,false,false);
+    sessionWords.push({word:target,sentence:item.s||'',attempts:wordAttempts.slice(),correct:false,finalTry:attemptsForWord});
+    hintEl.textContent=`The word was ${target.toUpperCase()}.`;
+    underscoresEl.textContent=target.toUpperCase().split('').join(' ');
+    speakNow('The correct spelling is:'); speakSequence([target.toUpperCase().split('').join(' '), target]);
+    currentIndex++; attemptsForWord=0; nextOrEnd();
+  }else{
+    const {mask,left,right}=maskEdgesAndMatches(target,typed);
+    underscoresEl.textContent=mask;
+    let msg='Good try! ';
+    if(left>0 && right>0) msg+='The beginning and the ending look right. Fill in the middle and try again.';
+    else if(left>0) msg+='The beginning looks right. Keep going!';
+    else if(right>0) msg+='The ending looks right. Try the beginning.';
+    else msg+='Some letters are in the right spots. Try again.';
+    hintEl.textContent=msg; speakNow(msg); letterInput.focus();
+  }
+}
+
+/* ===== Buttons ===== */
+document.getElementById('studentEnter').onclick=()=>{
+  const n=prompt('Hi! What is your name?');
+  if(n && n.trim()){ setStudentName(n.trim()); startSession(); } else { quitToMenu(); }
+};
+document.getElementById('teacherEnter').onclick=async ()=>{
+  const hasPass=!!(await getStoredPass());
+  if(!hasPass){
+    const pw=prompt('Set a new teacher password (leave blank to cancel):'); if(!pw){ quitToMenu(); return; }
+    const again=prompt('Re-type the password:'); if(pw!==again){ alert('Passwords did not match.'); quitToMenu(); return; }
+    await setStoredPass(pw); alert('Password set. Keep it safe!'); showTeacher();
+  }else{
+    const pw=prompt('Enter teacher password (Cancel to return):'); if(!pw){ quitToMenu(); return; }
+    const ok=await checkPass(pw); if(!ok){ alert('Incorrect password.'); quitToMenu(); return; } showTeacher();
+  }
+};
+document.getElementById('teacherBackBtn').onclick=quitToMenu;
+
+document.getElementById('addRowBtn').onclick=()=>addGridRow('','');
+document.getElementById('clearRowsBtn').onclick=()=>{ gridBody.innerHTML=''; addGridRow('',''); addGridRow('',''); addGridRow('',''); };
+document.getElementById('saveWords').onclick=async ()=>{
+  const data=getGridData(); if(data.length<1) return alert('Please enter at least one word.');
+  if(data.some(x=>/[^a-z]/.test(x.w))) return alert('Words should contain letters only (a–z).');
+  list=data; saveList(list); setMode('manual'); useSheetChk.checked=false; applyModeUI();
+  try{ if(autoPicsChk.checked){ await downloadPicturesForList(list.map(x=>x.wr||x.w)); } }catch{}
+  alert('Saved. Your manual list will be used.');
+};
+document.getElementById('sheetTest').onclick=async ()=>{
+  sheetPreview.style.display='block'; sheetPreview.textContent='Testing link…';
+  try{ const {arr,csvUrl}=await fetchSheetList(sheetUrlInput.value.trim());
+       sheetPreview.innerHTML=`<b>Looks good.</b><br>Source: ${csvUrl}<br><b>Preview (first 6):</b><br>${arr.slice(0,6).map(x=>`• ${x.wr||x.w} — ${x.s||'(no sentence)'}`).join('<br>')}`; }
+  catch(err){ sheetPreview.textContent='Error: '+err.message; }
+};
+document.getElementById('sheetSave').onclick=async ()=>{
+  try{
+    const {arr,csvUrl}=await fetchSheetList(sheetUrlInput.value.trim());
+    setSheetSrc({url:sheetUrlInput.value.trim(),csvUrl}); setSheetCache(arr); saveList(arr); setMode('sheet'); useSheetChk.checked=true; applyModeUI();
+    try{ if(autoPicsChk.checked){ await downloadPicturesForList(arr.map(x=>x.wr||x.w)); } }catch{}
+    sheetPreview.style.display='block';
+    sheetPreview.innerHTML=`<b>Saved!</b> I’ll use this sheet. Preview:<br>${arr.slice(0,6).map(x=>`• ${x.wr||x.w} — ${x.s||'(no sentence)'}`).join('<br>')}`;
+  }catch(err){ alert('Save failed: '+err.message); }
+};
+document.getElementById('sheetRefresh').onclick=async ()=>{
+  try{
+    const src=getSheetSrc(); const url=(src?.url)||sheetUrlInput.value.trim(); if(!url) return alert('Paste a Google Sheet link first.');
+    const {arr}=await fetchSheetList(url); setSheetCache(arr); saveList(arr);
+    try{ if(autoPicsChk.checked){ await downloadPicturesForList(arr.map(x=>x.wr||x.w)); } }catch{}
+    sheetPreview.style.display='block';
+    sheetPreview.innerHTML=`<b>Refreshed.</b> Latest sheet loaded. Preview:<br>${arr.slice(0,6).map(x=>`• ${x.wr||x.w} — ${x.s||'(no sentence)'}`).join('<br>')}`;
+  }catch(err){ alert('Refresh failed: '+err.message); }
+};
+
+document.getElementById('picsDownloadBtn').onclick=async ()=>{
+  const words=(getMode()==='sheet'?(getSheetCache()||[]):(getGridData().length?getGridData():loadList())).map(x=>x.wr||x.w);
+  await downloadPicturesForList(words); alert('Pictures downloaded (where available).');
+};
+document.getElementById('picsClearBtn').onclick=()=>{ setPics({}); picsStatus.textContent='Cleared all cached pictures.'; picsBar.style.width='0%'; };
+
+document.getElementById('quitBtn').onclick=quitToMenu;
+document.getElementById('quitBtn2').onclick=quitToMenu;
+document.getElementById('doneBtn').onclick=checkWord;
+document.getElementById('sayPromptBtn').onclick=()=>{ sayClueOnly(list[currentIndex]||{}); };
+document.getElementById('playAgain').onclick=()=>{
+  if(missedWords.length){ list=missedWords.slice(); } else { list=(getMode()==='sheet'?(getSheetCache()||list):(getGridData().length?getGridData():loadList())); }
+  beginRound(); document.getElementById('reportPanel').style.display='none'; document.getElementById('activityPanel').style.display='block';
+};
+
+letterInput.addEventListener('input',()=>{ const t=(list[currentIndex]?.w||''); if(letterInput.value.length>t.length) letterInput.value=letterInput.value.slice(0,t.length);
+  underscoresEl.textContent=[...t].map((_,i)=>(letterInput.value[i]||'_').toUpperCase()).join(' '); });
+letterInput.addEventListener('keydown',(e)=>{ if(e.key==='Enter'){ e.preventDefault(); checkWord(); } });
+
+/* Results: refresh/clear/export */
+document.getElementById('refreshResults').onclick=renderResults;
+document.getElementById('clearResults').onclick=()=>{ if(!confirm('Clear ALL results on this device? This cannot be undone.')) return; setResults([]); renderResults(); };
+
+document.getElementById('exportSummaryBtn').onclick=()=>{
+  const rows=getResults();
+  const header=['SessionID','DateTime','Student','Mode','Source','FirstTry','Total','ScorePct'];
+  const lines=[header.join(',')];
+  rows.forEach(r=>{
+    lines.push([r.id,dateStr(r.ts),r.name||'',r.mode,r.source,`${r.firstTryCorrect}`,`${r.total}`,`${r.scorePct}`].map(csvEscape).join(','));
+  });
+  downloadText(`soundspeller-summary-${new Date().toISOString().slice(0,10)}.csv`, lines.join('\n'));
+};
+document.getElementById('exportDetailBtn').onclick=()=>{
+  const rows=getResults();
+  const header=['SessionID','DateTime','Student','Mode','Word','Correct','FinalTry','Attempts(joined with |)'];
+  const lines=[header.join(',')];
+  rows.forEach(r=>{
+    (r.words||[]).forEach(w=>{
+      const attempts=(w.attempts||[]).join('|');
+      lines.push([r.id,dateStr(r.ts),r.name||'',r.mode,(w.word||''),(w.correct?'true':'false'),(w.finalTry||''),attempts].map(csvEscape).join(','));
+    });
+  });
+  downloadText(`soundspeller-detail-${new Date().toISOString().slice(0,10)}.csv`, lines.join('\n'));
+};
+
+/* ===== Voices ready then land ===== */
+window.addEventListener('load', async ()=>{
+  await new Promise(r=>{ const t=setInterval(()=>{ if(speechSynthesis.getVoices().length){clearInterval(t); r();}},50); setTimeout(()=>r(),800);});
+  quitToMenu();
+});
+</script>
+</body>
+</html>
